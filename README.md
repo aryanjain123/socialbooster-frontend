@@ -228,7 +228,7 @@ gcloud run deploy socialbooster-frontend \
 
 ## Related Repository
 
-- **Backend**: https://github.com/YOUR_USERNAME/socialbooster-backend
+- **Backend**: https://github.com/aryanjain123/socialbooster-backend
 
 ---
 
