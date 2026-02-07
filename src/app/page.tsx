@@ -1,65 +1,190 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { campaignApi, analyticsApi, AnalyticsSummary, Campaign } from '@/lib/api';
+import StatusChart from '@/components/charts/StatusChart';
+import PlatformChart from '@/components/charts/PlatformChart';
+import { ArrowRight, TrendingUp, DollarSign, Eye, MousePointer } from 'lucide-react';
+
+export default function Dashboard() {
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const [summaryData, campaignsData] = await Promise.all([
+          analyticsApi.getSummary(),
+          campaignApi.getAll()
+        ]);
+        setSummary(summaryData);
+        setCampaigns(campaignsData.slice(0, 5));
+      } catch (error) {
+        console.error('Failed to fetch data:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="spinner" />
+      </div>
+    );
+  }
+
+  const stats = [
+    { label: 'Total Campaigns', value: summary?.total_campaigns || 0, icon: TrendingUp },
+    { label: 'Active Now', value: summary?.active_campaigns || 0, icon: TrendingUp, accent: true },
+    { label: 'Total Budget', value: `$${(summary?.total_budget || 0).toLocaleString()}`, icon: DollarSign },
+    { label: 'Avg. Engagement', value: `${(summary?.average_engagement_rate || 0).toFixed(1)}%`, icon: TrendingUp },
+  ];
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div>
+      {/* Header */}
+      <header style={{ marginBottom: '48px' }}>
+        <p className="text-label" style={{ marginBottom: '16px' }}>Overview / Dashboard</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <h1 className="text-display">
+            CAMPAIGN<br />
+            <span className="accent-text">CONTROL</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+          <Link href="/campaigns/new" className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>
+            Create Campaign
+            <ArrowRight size={14} />
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </header>
+
+      {/* Divider */}
+      <div className="divider" style={{ marginBottom: '48px' }} />
+
+      {/* Stats Grid */}
+      <section style={{ marginBottom: '48px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+          {stats.map((stat, i) => {
+            const Icon = stat.icon;
+            return (
+              <div key={stat.label} className="card">
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '16px' }}>
+                  <Icon size={16} style={{ color: '#525252' }} />
+                  <span className="text-label">{String(i + 1).padStart(2, '0')}</span>
+                </div>
+                <p className={`stat-value ${stat.accent ? 'stat-value-accent' : ''}`}>
+                  {stat.value}
+                </p>
+                <p className="stat-label">{stat.label}</p>
+              </div>
+            );
+          })}
         </div>
-      </main>
+      </section>
+
+      {/* Metrics Row */}
+      <section style={{ marginBottom: '48px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Eye size={20} className="accent-text" />
+            <div>
+              <p className="stat-value" style={{ fontSize: '1.5rem' }}>{(summary?.total_impressions || 0).toLocaleString()}</p>
+              <p className="stat-label">Impressions</p>
+            </div>
+          </div>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <MousePointer size={20} className="accent-text" />
+            <div>
+              <p className="stat-value" style={{ fontSize: '1.5rem' }}>{(summary?.total_clicks || 0).toLocaleString()}</p>
+              <p className="stat-label">Clicks</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Charts */}
+      <section style={{ marginBottom: '48px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '24px' }}>
+          <div className="card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', paddingBottom: '16px', borderBottom: '1px solid #2D2D2D' }}>
+              <h2 className="text-title">By Status</h2>
+              <span className="text-label">Distribution</span>
+            </div>
+            <StatusChart />
+          </div>
+
+          <div className="card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', paddingBottom: '16px', borderBottom: '1px solid #2D2D2D' }}>
+              <h2 className="text-title">By Platform</h2>
+              <span className="text-label">Breakdown</span>
+            </div>
+            <PlatformChart />
+          </div>
+        </div>
+      </section>
+
+      {/* Recent Campaigns */}
+      <section>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+          <h2 className="text-title">Recent Campaigns</h2>
+          <Link href="/campaigns" className="btn btn-ghost">
+            View All
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          {/* Header */}
+          <div style={{ display: 'grid', gridTemplateColumns: '5fr 2fr 2fr 2fr 1fr', background: '#141414' }}>
+            <div className="table-header">Name</div>
+            <div className="table-header">Platform</div>
+            <div className="table-header">Status</div>
+            <div className="table-header" style={{ textAlign: 'right' }}>Budget</div>
+            <div className="table-header"></div>
+          </div>
+
+          {/* Rows */}
+          {campaigns.length === 0 ? (
+            <div style={{ padding: '48px', textAlign: 'center' }}>
+              <p className="text-body" style={{ marginBottom: '16px' }}>No campaigns yet</p>
+              <Link href="/campaigns/new" className="btn btn-primary">
+                Create Your First Campaign
+              </Link>
+            </div>
+          ) : (
+            campaigns.map((campaign) => (
+              <Link
+                key={campaign.id}
+                href={`/campaigns/${campaign.id}`}
+                style={{ display: 'grid', gridTemplateColumns: '5fr 2fr 2fr 2fr 1fr' }}
+                className="table-row group"
+              >
+                <div className="table-cell" style={{ fontWeight: 500, color: 'white' }}>
+                  {campaign.name}
+                </div>
+                <div className="table-cell text-mono">
+                  {campaign.platform}
+                </div>
+                <div className="table-cell">
+                  <span className={`badge badge-${campaign.status.toLowerCase()}`}>
+                    {campaign.status}
+                  </span>
+                </div>
+                <div className="table-cell text-mono" style={{ textAlign: 'right' }}>
+                  ${campaign.budget.toLocaleString()}
+                </div>
+                <div className="table-cell" style={{ textAlign: 'right' }}>
+                  <ArrowRight size={14} style={{ color: '#525252' }} />
+                </div>
+              </Link>
+            ))
+          )}
+        </div>
+      </section>
     </div>
   );
 }
